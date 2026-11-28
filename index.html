@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aktivasi Kartu NFC</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f3f5f9;
+      font-family: Arial, sans-serif;
+      color: #202938;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      padding: 28px 22px;
+      border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.07);
+    }
+
+    .logo {
+      text-align: center;
+      font-size: 38px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 24px;
+      margin: 0 0 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #697386;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 26px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin: 16px 0 7px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d8dee8;
+      border-radius: 9px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus { border-color: #2563eb; }
+
+    button {
+      width: 100%;
+      margin-top: 23px;
+      padding: 15px;
+      border: 0;
+      border-radius: 9px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    #message {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      display: none;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .footer {
+      margin-top: 22px;
+      text-align: center;
+      color: #9aa2af;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <div class="logo">📲</div>
+    <h1>Aktivasi Kartu NFC</h1>
+    <p class="subtitle">
+      Lengkapi informasi usaha untuk mengaktifkan
+      kartu Google Review kamu.
+    </p>
+
+    <form id="activationForm">
+      <label for="card_code">Kode Kartu</label>
+      <input id="card_code" name="card_code"
+        placeholder="Contoh: DEMO-8K4P2Q" required>
+
+      <label for="business_name">Nama Usaha</label>
+      <input id="business_name" name="business_name"
+        placeholder="Contoh: Toko Demo" required>
+
+      <label for="review_url">Link Google Review</label>
+      <input id="review_url" name="review_url"
+        type="url" placeholder="https://..." required>
+
+      <label for="pin">Buat PIN 4 Angka</label>
+      <input id="pin" name="pin" type="password"
+        inputmode="numeric" maxlength="4"
+        pattern="[0-9]{4}" placeholder="Masukkan 4 angka" required>
+
+      <button id="submitButton" type="submit">
+        Aktifkan Kartu
+      </button>
+    </form>
+
+    <div id="message" role="status"></div>
+
+    <div class="footer">
+      NFC Review System
+    </div>
+  </main>
+
+  <script>
+    // Pengaturan koneksi akan kita isi pada langkah berikutnya.
+    const FUNCTION_URL = "ISI_URL_EDGE_FUNCTION";
+    const SUPABASE_ANON_KEY = "ISI_ANON_KEY";
+
+    const form = document.getElementById("activationForm");
+    const button = document.getElementById("submitButton");
+    const message = document.getElementById("message");
+
+    // Isi kode kartu otomatis jika URL memiliki ?card=KODE
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("card")) {
+      document.getElementById("card_code").value = params.get("card");
+    }
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      button.disabled = true;
+      button.textContent = "Memproses...";
+      message.style.display = "none";
+
+      const data = {
+        card_code: document.getElementById("card_code").value.trim(),
+        business_name: document.getElementById("business_name").value.trim(),
+        review_url: document.getElementById("review_url").value.trim(),
+        pin: document.getElementById("pin").value
+      };
+
+      try {
+        const response = await fetch(FUNCTION_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + SUPABASE_ANON_KEY
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        message.style.display = "block";
+
+        if (response.ok) {
+          message.style.background = "#dcfce7";
+          message.style.color = "#166534";
+          message.textContent = result.message || "Kartu berhasil diaktifkan!";
+          form.reset();
+        } else {
+          message.style.background = "#fee2e2";
+          message.style.color = "#991b1b";
+          message.textContent = result.error || result.message || "Aktivasi gagal.";
+        }
+      } catch (error) {
+        message.style.display = "block";
+        message.style.background = "#fee2e2";
+        message.style.color = "#991b1b";
+        message.textContent = "Tidak dapat terhubung ke server. Coba lagi.";
+      }
+
+      button.disabled = false;
+      button.textContent = "Aktifkan Kartu";
+    });
+  </script>
+</body>
+</html>
